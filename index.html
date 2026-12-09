@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Kiểm kho Barcode</title>
+<style>
+:root{--bg:#f4f6f9;--card:#fff;--tx:#1d2330;--mu:#6b7385;--bd:#e2e6ee;--pri:#1565c0;--ok:#1e8e3e;--bad:#d93025;--warn:#e37400;--plus:#7b1fa2}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--tx);font:14px/1.4 -apple-system,Segoe UI,Roboto,Arial,sans-serif}
+header{position:sticky;top:0;z-index:20;background:var(--pri);color:#fff;padding:8px 10px 8px}
+header .row1{display:flex;align-items:center;gap:8px}
+header h1{font-size:15px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#syncDot{font-size:12px;padding:2px 8px;border-radius:10px;background:rgba(255,255,255,.2);white-space:nowrap}
+#syncDot.pend{background:#ffb300;color:#000}#syncDot.err{background:#ff5252}
+header select{margin-top:6px;width:100%;padding:7px;border-radius:8px;border:0;font-size:14px}
+main{padding:10px 10px 80px;max-width:900px;margin:0 auto}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid var(--bd);z-index:30;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;padding:10px 0 8px;font-size:12px;color:var(--mu)}
+nav button b{display:block;font-size:19px;line-height:1.1}
+nav button.on{color:var(--pri);font-weight:600}
+.tab{display:none}.tab.on{display:block}
+.card{background:var(--card);border-radius:12px;padding:10px;margin-bottom:10px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.mu{color:var(--mu);font-size:12px}
+.btn{border:0;border-radius:9px;padding:10px 14px;font-size:14px;font-weight:600;background:var(--pri);color:#fff}
+.btn.sec{background:#e8eef9;color:var(--pri)}.btn.red{background:var(--bad)}.btn.sm{padding:6px 10px;font-size:13px}
+.btn:disabled{opacity:.5}
+input[type=text],input[type=number],input[type=search],select.in{width:100%;padding:10px;border:1px solid var(--bd);border-radius:9px;font-size:15px;background:#fff}
+.flex{display:flex;gap:8px;align-items:center}.grow{flex:1}
+#camBox{position:relative;background:#000;border-radius:12px;overflow:hidden;aspect-ratio:4/3;max-height:42vh;width:100%;display:none}
+#camBox.on{display:block}
+#video{width:100%;height:100%;object-fit:cover}
+#camBox .guide{position:absolute;left:8%;right:8%;top:50%;height:2px;background:rgba(255,60,60,.85);box-shadow:0 0 8px red}
+#camBox .flash{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .25s}
+#camBox .flash.ok{background:rgba(30,200,80,.35);opacity:1;transition:none}
+#camBox .flash.bad{background:rgba(230,40,40,.4);opacity:1;transition:none}
+#camBox .camtools{position:absolute;right:8px;top:8px;display:flex;gap:6px}
+#camBox .camtools button{background:rgba(0,0,0,.5);color:#fff;border:0;border-radius:8px;padding:6px 9px;font-size:13px}
+#engine{position:absolute;left:8px;top:8px;color:#fff;font-size:11px;background:rgba(0,0,0,.45);padding:2px 6px;border-radius:6px}
+.prog{height:8px;background:#e3e7ef;border-radius:5px;overflow:hidden;margin-top:6px}
+.prog i{display:block;height:100%;background:var(--ok);width:0}
+#last{border-left:6px solid var(--bd);min-height:96px}
+#last.ok{border-color:var(--ok)}#last.bad{border-color:var(--bad)}#last.warn{border-color:var(--warn)}
+#last .nm{font-weight:700;font-size:15px}
+.nums{display:flex;gap:6px;margin-top:6px}
+.nums div{flex:1;background:#f3f5f9;border-radius:8px;padding:5px;text-align:center}
+.nums b{display:block;font-size:20px}
+.neg{color:var(--bad)}.pos{color:var(--plus)}.zero{color:var(--ok)}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;background:#eef1f6;color:var(--mu);margin-right:4px}
+.tag.warn{background:#fff3e0;color:var(--warn)}.tag.bad{background:#fde8e8;color:var(--bad)}.tag.ok{background:#e6f4ea;color:var(--ok)}.tag.pos{background:#f3e5f5;color:var(--plus)}
+.list .it{padding:9px 2px;border-bottom:1px solid var(--bd)}
+.list .it:last-child{border-bottom:0}
+.it .top{display:flex;gap:8px}.it .nm{flex:1;font-weight:600}
+.it .q{white-space:nowrap;text-align:right;font-size:13px}
+.it .ed{display:none;margin-top:8px}.it.open .ed{display:flex}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:6px 0 2px}
+.chips button{border:1px solid var(--bd);background:#fff;border-radius:16px;padding:5px 11px;font-size:13px;white-space:nowrap}
+.chips button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:6px 4px;border-bottom:1px solid var(--bd);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{background:#f3f5f9;position:sticky;top:0}
+tr.click{cursor:pointer}tr.tot td{font-weight:700;background:#fafbfd}
+.tblwrap{overflow-x:auto}
+#tblNganh{min-width:620px}#tblNganh td:first-child{min-width:150px;max-width:190px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.kpis div{background:#f3f5f9;border-radius:9px;padding:7px;text-align:center}
+.kpis b{display:block;font-size:17px}
+#toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:#323232;color:#fff;padding:9px 14px;border-radius:9px;font-size:13px;z-index:60;display:none;max-width:92%}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:70;display:none;align-items:flex-end;justify-content:center}
+.modal.on{display:flex}
+.modal .box{background:#fff;border-radius:14px 14px 0 0;width:100%;max-width:640px;max-height:80vh;overflow:auto;padding:14px}
+.steps{margin:8px 0 0;padding-left:20px}.steps li{margin:4px 0}
+.sug{max-height:220px;overflow:auto;border:1px solid var(--bd);border-radius:9px;margin-top:6px;display:none}
+.sug div{padding:8px;border-bottom:1px solid var(--bd)}
+.sug div:active{background:#eef3fd}
+h3{margin:2px 0 8px;font-size:15px}
+label.ck{display:flex;gap:8px;align-items:center;margin:6px 0}
+.bar{height:6px;background:#e3e7ef;border-radius:4px;overflow:hidden;margin-top:6px;display:none}.bar i{display:block;height:100%;background:var(--pri);width:0}
+</style>
+</head>
+<body>
+<header>
+  <div class="row1"><h1 id="title">Kiểm kho Barcode</h1><span id="syncDot">Đang tải…</span></div>
+  <select id="nganh"></select>
+</header>
+
+<main>
+<!-- ================= KIỂM ================= -->
+<section class="tab on" id="t-kiem">
+  <div class="card">
+    <div class="flex"><div class="grow"><b id="progTxt">–</b><div class="mu" id="progSub"></div></div>
+      <div class="flex" style="flex-direction:column;gap:6px"><button class="btn" id="btnCam">📷 Bật camera</button>
+      <label class="btn sec sm" for="photoIn" style="text-align:center">📸 Chụp mã</label></div></div>
+    <input type="file" id="photoIn" accept="image/*" capture="environment" style="display:none">
+    <div class="prog"><i id="progBar"></i></div>
+  </div>
+  <div id="camBox" class="card" style="padding:0">
+    <video id="video" playsinline muted autoplay></video>
+    <div class="guide"></div><div class="flash" id="flash"></div>
+    <span id="engine"></span>
+    <div class="camtools"><button id="btnTorch" style="display:none">🔦</button><button id="btnCamOff">✕</button></div>
+  </div>
+  <div class="card">
+    <div class="flex">
+      <input type="text" id="codeIn" class="grow" placeholder="Nhập / bắn barcode hoặc mã SP rồi Enter" inputmode="numeric" autocomplete="off">
+      <input type="number" id="mult" value="1" min="1" style="width:64px" title="Số lượng mỗi lần quét">
+      <button class="btn" id="btnAdd">+</button>
+    </div>
+    <div class="mu" style="margin-top:4px">Ô bên phải = số lượng cộng cho mỗi lần quét (mặc định 1). Máy bắn mã cầm tay cũng dùng được ở ô này.</div>
+  </div>
+  <div class="card" id="last"><div class="mu">Chưa quét sản phẩm nào.</div></div>
+  <div class="card">
+    <div class="flex"><h3 class="grow">Vừa quét</h3><span class="mu" id="recentCnt"></span></div>
+    <div class="list" id="recent"></div>
+  </div>
+</section>
+
+<!-- ================= TÌM ================= -->
+<section class="tab" id="t-tim">
+  <div class="card">
+    <input type="search" id="q" placeholder="Tìm tên, mã SP hoặc barcode…" autocomplete="off">
+    <div class="chips" id="stChips">
+      <button data-st="" class="on">Tất cả</button><button data-st="chua">Chưa kiểm</button><button data-st="thieu">Thiếu</button>
+      <button data-st="du">Dư</button><button data-st="khop">Khớp</button><button data-st="lech">Có lệch</button><button data-st="ngoai">Ngoài tồn</button>
+    </div>
+    <div class="mu" id="qInfo"></div>
+  </div>
+  <div class="card list" id="results"></div>
+</section>
+
+<!-- ================= BÁO CÁO ================= -->
+<section class="tab" id="t-bc">
+  <div class="card">
+    <label class="ck"><input type="checkbox" id="cntUnchecked" checked><span>Tính SP <b>chưa kiểm</b> là thiếu (bỏ chọn khi chỉ kiểm một phần)</span></label>
+    <div class="kpis" id="kpis"></div>
+  </div>
+  <div class="card">
+    <h3>Chênh lệch theo ngành hàng</h3>
+    <div class="mu">Chạm vào một ngành để xem danh sách sản phẩm lệch.</div>
+    <div class="tblwrap"><table id="tblNganh"></table></div>
+  </div>
+  <div class="card">
+    <div class="flex"><h3 class="grow">Sản phẩm đang thiếu</h3>
+      <select class="in" id="sortThieu" style="width:auto;padding:6px"><option value="gt">Theo giá trị</option><option value="sl">Theo số lượng</option></select></div>
+    <div class="list" id="thieuList"></div>
+  </div>
+  <div class="card flex">
+    <button class="btn grow" id="btnXlsx">⬇ Xuất Excel</button>
+    <button class="btn sec grow" id="btnSheetRpt">Ghi ra Google Sheet</button>
+  </div>
+</section>
+
+<!-- ================= DỮ LIỆU ================= -->
+<section class="tab" id="t-dl">
+  <div class="card"><h3>Thông tin</h3><div id="info" class="mu"></div></div>
+  <div class="card">
+    <h3>Người kiểm</h3>
+    <input type="text" id="who" placeholder="Tên người kiểm / tên máy (ghi vào nhật ký)">
+  </div>
+  <div class="card">
+    <h3>1. Nhập file tồn kho (Excel)</h3>
+    <input type="file" id="fTon" accept=".xlsx,.xls,.csv">
+    <label class="ck"><input type="checkbox" id="resetCounts" checked> Bắt đầu phiên kiểm mới (lưu trữ & xóa số kiểm cũ)</label>
+    <button class="btn" id="btnTon">Nhập tồn kho</button>
+    <div class="bar" id="barTon"><i></i></div><div class="mu" id="msgTon"></div>
+  </div>
+  <div class="card">
+    <h3>2. Nhập file barcode (Excel)</h3>
+    <div class="mu">Định dạng: Barcode | Mã sản phẩm | Tên sản phẩm | Barcode mặc định | Đơn vị tính</div>
+    <input type="file" id="fBc" accept=".xlsx,.xls,.csv" style="margin-top:6px">
+    <label class="ck"><input type="radio" name="bcMode" value="replace" checked> Thay toàn bộ danh mục (file đầy đủ)</label>
+    <label class="ck"><input type="radio" name="bcMode" value="append"> Bổ sung (chỉ thêm barcode mới)</label>
+    <button class="btn" id="btnBc">Nhập barcode</button>
+    <div class="bar" id="barBc"><i></i></div><div class="mu" id="msgBc"></div>
+  </div>
+  <div class="card" id="cfgGas" style="display:none">
+    <h3>📱 Link quét bằng camera cho điện thoại</h3>
+    <div class="mu">Google không cho dùng camera trực tiếp trong Apps Script, nên trang quét được đặt ở một địa chỉ https riêng (GitHub Pages…) và nối về Sheet này qua API.</div>
+    <label class="mu" style="display:block;margin-top:8px">Địa chỉ trang quét đã đăng (vd: https://ten.github.io/kiemkho/)</label>
+    <div class="flex"><input type="text" id="scanHost" class="grow" placeholder="https://…"><button class="btn sm" id="btnScanHost">Lưu</button></div>
+    <label class="mu" style="display:block;margin-top:8px">Link gửi cho người kiểm (bấm vào ô để chọn & sao chép):</label>
+    <input type="text" id="scanLink" readonly onclick="this.select()">
+    <div class="flex" style="margin-top:6px"><a class="btn sec sm grow" id="scanOpen" target="_blank" style="text-align:center;text-decoration:none">Mở trang quét</a>
+      <button class="btn sec sm grow" id="btnCopyLink">Sao chép</button></div>
+    <div class="mu" style="margin-top:6px">Link API (…/exec): <span id="apiUrlTxt"></span><br>Khóa API: <b id="apiKeyTxt"></b> (giữ kín, ai có link này đều sửa được số kiểm)</div>
+  </div>
+  <div class="card" id="cfgHost" style="display:none">
+    <h3>🔗 Kết nối Google Sheet</h3>
+    <input type="text" id="apiIn" placeholder="Link Apps Script …/exec">
+    <input type="text" id="keyIn" placeholder="Khóa API" style="margin-top:6px">
+    <button class="btn" id="btnApi" style="margin-top:6px">Lưu & kết nối</button>
+    <div class="mu" style="margin-top:4px">Thường không cần nhập tay: mở đúng “Link gửi cho người kiểm” là app tự kết nối.</div>
+  </div>
+  <div class="card" id="decl">
+    <h3>3. Khai báo barcode mới</h3>
+    <input type="text" id="dBc" placeholder="Barcode" inputmode="numeric">
+    <input type="text" id="dSp" placeholder="Tìm sản phẩm theo tên / mã SP…" style="margin-top:6px" autocomplete="off">
+    <div class="sug" id="dSug"></div>
+    <div class="mu" id="dSel" style="margin:6px 0"></div>
+    <button class="btn" id="btnDecl">Lưu barcode</button>
+    <div style="margin-top:10px"><b>Barcode chưa nhận diện</b> <span class="mu">(chạm để khai báo)</span></div>
+    <div class="list" id="unknownList"></div>
+  </div>
+  <div class="card">
+    <h3>Cài đặt quét</h3>
+    <label>Thời gian chờ để đếm lại cùng 1 barcode: <b id="gapV"></b> ms</label>
+    <input type="range" id="gap" min="300" max="3000" step="100" style="width:100%">
+    <div class="mu">Barcode phải rời khỏi khung hình lâu hơn khoảng này thì lần quét kế tiếp mới được cộng thêm (tránh đếm trùng khi giữ yên camera).</div>
+    <label class="ck"><input type="checkbox" id="snd" checked> Âm báo</label>
+    <label class="ck"><input type="checkbox" id="vib" checked> Rung</label>
+  </div>
+  <div class="card flex">
+    <button class="btn sec grow" id="btnSync">⟳ Đồng bộ ngay</button>
+    <button class="btn red grow" id="btnNew">Phiên kiểm mới</button>
+  </div>
+</section>
+</main>
+
+<nav>
+  <button data-t="t-kiem" class="on"><b>▦</b>Kiểm</button>
+  <button data-t="t-tim"><b>⌕</b>Tìm</button>
+  <button data-t="t-bc"><b>∑</b>Báo cáo</button>
+  <button data-t="t-dl"><b>⚙</b>Dữ liệu</button>
+</nav>
+
+<div class="modal" id="perm"><div class="box">
+  <div style="font-size:40px;text-align:center">📷</div>
+  <h3 id="permTitle" style="text-align:center">Cho phép truy cập camera</h3>
+  <div id="permBody" class="mu" style="font-size:14px;color:var(--tx)"></div>
+  <div class="flex" style="margin-top:12px">
+    <button class="btn sec grow" id="permCancel">Để sau</button>
+    <button class="btn grow" id="permOk">Cho phép</button>
+  </div></div></div>
+<div class="modal" id="pick"><div class="box"><h3 id="pickTitle">Chọn sản phẩm</h3><div class="list" id="pickList"></div>
+  <button class="btn sec" style="width:100%;margin-top:8px" id="pickCancel">Bỏ qua</button></div></div>
+<div id="toast"></div>
+
+<script>
+/* ======================================================================
+   TRẠNG THÁI
+   ====================================================================== */
+const $ = id => document.getElementById(id);
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem('kk_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('kk_' + k, JSON.stringify(v)); } catch (e) {} }
+};
+const S = {
+  inv: [], invMap: {}, bc: {}, prodBc: {},
+  srv: {}, cnt: {}, names: {},              // srv = số kiểm trên server, cnt = srv + thao tác chưa gửi
+  pending: LS.get('pending', []), inflight: null,
+  nganh: LS.get('nganh', ''), st: '',
+  recent: LS.get('recent', []), unknown: LS.get('unknown', []),
+  set: Object.assign({ gap: 1000, snd: true, vib: true, who: '' }, LS.get('set', {})),
+  meta: {}, pickOpen: false
+};
+
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = n => (Math.round(n * 100) / 100).toLocaleString('vi-VN');
+const money = n => Math.round(n).toLocaleString('vi-VN');
+const sgn = n => (n > 0 ? '+' : '') + fmt(n);
+const cls = n => n < 0 ? 'neg' : n > 0 ? 'pos' : 'zero';
+
+/* Chế độ chạy:
+   - IN_GAS = true : mở bằng link Apps Script (…/exec) → gọi server bằng google.script.run (camera bị Google chặn)
+   - IN_GAS = false: trang đặt ở tên miền https riêng → gọi Apps Script qua API doPost, camera dùng được */
+const IN_GAS = !!(window.google && google.script && google.script.run);
+const API = { url: LS.get('api', ''), key: LS.get('key', '') };
+(function readParams() {
+  try {
+    const u = new URL(location.href), a = u.searchParams.get('api'), k = u.searchParams.get('key');
+    if (a && k) { API.url = a; API.key = k; LS.set('api', a); LS.set('key', k); history.replaceState(null, '', u.pathname); }
+  } catch (e) {}
+})();
+function run(fn, ...args) {
+  if (IN_GAS) return new Promise((res, rej) => {
+    google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args);
+  });
+  if (!API.url) return Promise.reject(new Error('Chưa kết nối Google Sheet – mở tab Dữ liệu để nhập link API'));
+  return fetch(API.url, { method: 'POST', body: JSON.stringify({ fn, args, key: API.key }), redirect: 'follow' })
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+    .then(t => {
+      let j; try { j = JSON.parse(t); } catch (e) { throw new Error('Apps Script không trả JSON – kiểm tra triển khai “Bất kỳ ai” và link /exec'); }
+      if (j.error) throw new Error(j.error); return j.result;
+    });
+}
+function toast(msg, ms) {
+  const t = $('toast'); t.textContent = msg; t.style.display = 'block';
+  clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', ms || 2200);
+}
+function loadScript(src) {
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+}
+async function loadXLSX() {
+  if (!window.XLSX) await loadScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
+}
+
+/* ======================================================================
+   NẠP DỮ LIỆU
+   ====================================================================== */
+function applyInit(d) {
+  S.meta = d.meta || {};
+  S.inv = []; S.invMap = {}; S.bc = {}; S.prodBc = {};
+  d.inv.forEach(r => {
+    const p = { ma: r[0], ten: r[1], nganh: r[2] || '(Chưa phân ngành)', nhom: r[3], tt: r[4], ton: +r[5] || 0, dvt: r[6], gia: +r[7] || 0 };
+    p.s = norm(p.ten + ' ' + p.ma);
+    S.inv.push(p); S.invMap[p.ma] = p;
+  });
+  d.map.forEach(([b, m]) => addBc(b, m));
+  S.inv.forEach(p => { if (!S.bc[p.ma]) S.bc[p.ma] = [p.ma]; });   // mã SP cũng quét/nhập được
+  S.names = d.names || {};
+  setServerCounts(d.counts || {});
+  $('title').textContent = S.meta.title || 'Kiểm kho Barcode';
+  buildNganh(); renderAll(); renderInfo();
+}
+function addBc(b, m) {
+  (S.bc[b] = S.bc[b] || []).includes(m) || S.bc[b].push(m);
+  (S.prodBc[m] = S.prodBc[m] || []).includes(b) || S.prodBc[m].push(b);
+}
+function buildNganh() {
+  const c = {};
+  S.inv.forEach(p => c[p.nganh] = (c[p.nganh] || 0) + 1);
+  const list = Object.keys(c).sort((a, b) => (parseInt(a) || 0) - (parseInt(b) || 0) || a.localeCompare(b));
+  if (S.nganh && !c[S.nganh]) S.nganh = '';
+  $('nganh').innerHTML = `<option value="">Tất cả ngành hàng (${S.inv.length} SKU)</option>` +
+    list.map(n => `<option value="${esc(n)}" ${n === S.nganh ? 'selected' : ''}>${esc(n)} (${c[n]})</option>`).join('');
+}
+
+/* ======================================================================
+   SỐ KIỂM + ĐỒNG BỘ (ghi nhận ngay trên máy, gửi server chạy nền)
+   ====================================================================== */
+function setServerCounts(c) {
+  S.srv = c; S.cnt = Object.assign({}, c);
+  S.pending.forEach(applyLocal);
+}
+function applyLocal(o) {
+  const cur = S.cnt[o.ma] || 0;
+  S.cnt[o.ma] = Math.max(0, o.t === 'set' ? o.q : cur + o.q);
+  if (o.ten && !S.invMap[o.ma]) S.names[o.ma] = o.ten;
+}
+function op(o) {
+  applyLocal(o); S.pending.push(o); LS.set('pending', S.pending); syncBadge();
+}
+async function flush() {
+  if (S.inflight || !S.pending.length) return;
+  const batch = S.pending.slice(0, 300);
+  S.inflight = batch; syncBadge();
+  try {
+    const r = await run('syncOps', batch, S.set.who);
+    S.pending = S.pending.slice(batch.length); LS.set('pending', S.pending);
+    S.names = Object.assign(S.names, r.names);
+    S.inflight = null;
+    setServerCounts(r.counts); syncBadge(); renderAll(true);
+  } catch (e) {
+    S.inflight = null; syncBadge(true);
+  }
+}
+async function poll() {
+  if (S.pending.length || S.inflight || document.hidden) return;
+  try { const r = await run('getCounts'); S.names = Object.assign(S.names, r.names); setServerCounts(r.counts); renderAll(true); } catch (e) {}
+}
+function syncBadge(err) {
+  const d = $('syncDot'), n = S.pending.length;
+  d.className = err ? 'err' : n ? 'pend' : '';
+  d.textContent = err ? `Lỗi mạng · chờ ${n}` : n ? `Chờ gửi ${n}` : '✓ Đã lưu';
+}
+setInterval(flush, 1500);
+setInterval(poll, 20000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+
+/* ======================================================================
+   NHẬN DIỆN MÃ
+   ====================================================================== */
+function resolve(code) {
+  if (S.bc[code]) return S.bc[code];
+  const z = code.replace(/^0+/, '');
+  if (z !== code && S.bc[z]) return S.bc[z];           // EAN-13 có số 0 đầu ↔ UPC-A
+  if (S.bc['0' + code]) return S.bc['0' + code];
+  return null;
+}
+const lookupBusy = {};
+async function onCode(raw, src) {
+  const code = String(raw || '').trim();
+  if (!code || S.pickOpen) return;
+  const q = Math.max(1, parseInt($('mult').value) || 1);
+  let mas = resolve(code);
+  if (mas) return chooseAndCount(mas, code, q);
+  if (lookupBusy[code]) return;
+  lookupBusy[code] = 1;
+  showLast(null, code, 'Đang tra danh mục barcode…', '');
+  try {
+    const found = await run('lookupBarcode', code);
+    if (found.length) {
+      found.forEach(f => { addBc(f.barcode, f.ma); if (!S.invMap[f.ma]) S.names[f.ma] = f.ten; });
+      chooseAndCount(found.map(f => f.ma), code, q);
+    } else unknownCode(code);
+  } catch (e) { unknownCode(code, true); }
+  delete lookupBusy[code];
+}
+function chooseAndCount(mas, code, q) {
+  mas = [...new Set(mas)];
+  if (mas.length > 1) {
+    const inv = mas.filter(m => S.invMap[m]); if (inv.length) mas = inv;
+    const ng = S.nganh && mas.filter(m => S.invMap[m] && S.invMap[m].nganh === S.nganh);
+    if (ng && ng.length) mas = ng;
+  }
+  if (mas.length === 1) return count(mas[0], q, code);
+  openPick(mas, code, q);
+}
+function count(ma, q, code, isSet) {
+  const p = S.invMap[ma];
+  op({ t: isSet ? 'set' : 'add', ma, q, ten: p ? '' : (S.names[ma] || ''), bc: code || '' });
+  const otherNganh = p && S.nganh && p.nganh !== S.nganh;
+  feedback(otherNganh || !p ? 'warn' : 'ok');
+  if (!isSet) {
+    S.recent.unshift({ ma, q, code, t: Date.now() }); S.recent = S.recent.slice(0, 40); LS.set('recent', S.recent);
+  }
+  showLast(ma, code, !p ? 'Không có trong file tồn kho' : otherNganh ? 'Khác ngành đang kiểm: ' + p.nganh : '', !p || otherNganh ? 'warn' : 'ok');
+  renderAll(true);
+}
+function unknownCode(code, netErr) {
+  feedback('bad');
+  if (!S.unknown.includes(code)) { S.unknown.unshift(code); S.unknown = S.unknown.slice(0, 100); LS.set('unknown', S.unknown); }
+  $('last').className = 'card bad';
+  $('last').innerHTML = `<div class="nm">Barcode chưa có: ${esc(code)}</div>
+    <div class="mu">${netErr ? 'Không tra được do lỗi mạng.' : 'Không tìm thấy trong danh mục barcode.'}</div>
+    <button class="btn sm" style="margin-top:8px" onclick="gotoDecl('${esc(code)}')">Khai báo barcode này</button>`;
+  renderUnknown();
+}
+
+/* ----- chọn khi 1 barcode thuộc nhiều SP ----- */
+function openPick(mas, code, q) {
+  S.pickOpen = true;
+  $('pickTitle').textContent = `Barcode ${code} thuộc ${mas.length} sản phẩm – chọn 1:`;
+  $('pickList').innerHTML = mas.map(m => {
+    const p = S.invMap[m];
+    return `<div class="it" onclick="pickDo('${esc(m)}','${esc(code)}',${q})"><div class="nm">${esc(p ? p.ten : S.names[m] || m)}</div>
+      <div class="mu">${esc(m)} · ${p ? esc(p.nganh) + ' · Tồn ' + fmt(p.ton) : 'Ngoài tồn kho'}</div></div>`;
+  }).join('');
+  $('pick').classList.add('on');
+}
+function pickDo(ma, code, q) { closePick(); count(ma, q, code); }
+function closePick() { S.pickOpen = false; $('pick').classList.remove('on'); }
+$('pickCancel').onclick = closePick;
+
+/* ======================================================================
+   PHẢN HỒI (âm thanh / rung / nháy)
+   ====================================================================== */
+let actx;
+function beep(f, d) {
+  if (!S.set.snd) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.frequency.value = f; o.type = 'square'; g.gain.value = 0.08;
+    o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + d);
+  } catch (e) {}
+}
+function feedback(kind) {
+  if (kind === 'bad') { beep(260, 0.28); S.set.vib && navigator.vibrate && navigator.vibrate([80, 60, 80]); }
+  else if (kind === 'warn') { beep(1100, 0.06); setTimeout(() => beep(1100, 0.06), 90); S.set.vib && navigator.vibrate && navigator.vibrate(60); }
+  else { beep(1900, 0.07); S.set.vib && navigator.vibrate && navigator.vibrate(40); }
+  const f = $('flash'); f.className = 'flash ' + (kind === 'bad' ? 'bad' : 'ok');
+  requestAnimationFrame(() => requestAnimationFrame(() => f.className = 'flash'));
+}
+
+/* ======================================================================
+   CAMERA – BarcodeDetector (Android Chrome, rất nhanh) / ZXing (iPhone…)
+   ====================================================================== */
+const CAM = { stream: null, on: false, det: null, zx: null, seen: {}, track: null, torch: false };
+const FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'code_93', 'itf', 'codabar', 'qr_code', 'data_matrix'];
+
+function hit(code, t) {
+  // Cùng barcode chỉ được cộng lại khi đã rời khung hình > gap ms
+  const last = CAM.seen[code];
+  CAM.seen[code] = t;
+  if (last && t - last < S.set.gap) return;
+  onCode(code, 'cam');
+}
+/* ----- Xin quyền camera ----- */
+const CAM_OPTS = { audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } };
+function platform() {
+  const u = navigator.userAgent;
+  if (/iPhone|iPad|iPod/i.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1)) return 'ios';
+  if (/Android/i.test(u)) return 'android';
+  if (/Mac/i.test(u)) return 'mac';
+  if (/Win/i.test(u)) return 'win';
+  return 'other';
+}
+async function camPermState() {
+  try { const r = await navigator.permissions.query({ name: 'camera' }); return r.state; } catch (e) { return 'unknown'; }
+}
+function guideHtml(kind) {
+  const pf = platform();
+  const site = {
+    android: ['Bấm biểu tượng <b>ⓘ / ⚙</b> bên trái thanh địa chỉ Chrome', 'Chọn <b>Quyền</b> (Permissions) → <b>Máy ảnh</b> → <b>Cho phép</b>', 'Tải lại trang rồi bấm Bật camera'],
+    ios: ['Mở <b>Cài đặt</b> iPhone → <b>Safari</b> → <b>Camera</b> → chọn <b>Hỏi</b> hoặc <b>Cho phép</b>', 'Hoặc trong Safari: bấm <b>aA</b> trên thanh địa chỉ → <b>Cài đặt trang web</b> → <b>Camera: Cho phép</b>', 'Tải lại trang rồi bấm Bật camera'],
+    mac: ['Bấm biểu tượng <b>🔒 / ⚙</b> bên trái thanh địa chỉ → <b>Camera: Cho phép</b>', 'Tải lại trang rồi bấm Bật camera'],
+    win: ['Bấm biểu tượng <b>🔒 / ⚙</b> bên trái thanh địa chỉ → <b>Camera: Cho phép</b>', 'Tải lại trang rồi bấm Bật camera'],
+    other: ['Mở cài đặt trang web của trình duyệt → <b>Camera: Cho phép</b>', 'Tải lại trang rồi bấm Bật camera']
+  }[pf];
+  const sys = {
+    android: ['Mở <b>Cài đặt</b> điện thoại → <b>Ứng dụng</b> → <b>Chrome</b> → <b>Quyền</b> → <b>Máy ảnh</b> → <b>Cho phép</b>'],
+    ios: ['Nếu dùng <b>Chrome</b> trên iPhone: <b>Cài đặt</b> → <b>Chrome</b> → bật <b>Camera</b>', 'Nếu dùng <b>Safari</b>: <b>Cài đặt</b> → <b>Safari</b> → <b>Camera</b> → <b>Hỏi</b>', 'Nếu có <b>Thời gian sử dụng</b>: Cài đặt → Thời gian sử dụng → Nội dung & Quyền riêng tư → Ứng dụng được phép → bật <b>Camera</b>'],
+    mac: ['Mở <b>Cài đặt hệ thống</b> → <b>Quyền riêng tư & Bảo mật</b> → <b>Camera</b> → bật cho <b>Chrome/Safari</b>', 'Thoát hẳn trình duyệt (⌘Q) rồi mở lại'],
+    win: ['Mở <b>Settings</b> → <b>Privacy & security</b> → <b>Camera</b>', 'Bật <b>Camera access</b> và <b>Let apps access your camera</b>, bật cho trình duyệt (Let desktop apps access your camera)'],
+    other: ['Kiểm tra quyền camera của trình duyệt trong cài đặt hệ thống']
+  }[pf];
+  const li = a => '<ol class="steps">' + a.map(x => '<li>' + x + '</li>').join('') + '</ol>';
+  if (kind === 'site') return 'Camera đang bị <b>chặn</b> cho trang này. Cách mở lại:' + li(site) +
+    '<div style="margin-top:8px">Nếu vẫn không được, có thể quyền camera của <b>hệ thống</b> đang tắt:</div>' + li(sys);
+  if (kind === 'system') return 'Hệ thống đang chặn trình duyệt dùng camera. Cách mở:' + li(sys) + '<div style="margin-top:8px">Sau đó cho phép camera cho trang web:</div>' + li(site);
+  return '';
+}
+function permDialog(title, body, okText) {
+  return new Promise(res => {
+    $('permTitle').textContent = title; $('permBody').innerHTML = body;
+    $('permOk').textContent = okText || 'Cho phép'; $('permOk').style.display = okText === null ? 'none' : '';
+    $('perm').classList.add('on');
+    $('permOk').onclick = () => { $('perm').classList.remove('on'); res(true); };
+    $('permCancel').onclick = () => { $('perm').classList.remove('on'); res(false); };
+  });
+}
+let gasInfo = null;
+async function gasCamDialog() {
+  if (!gasInfo) { try { gasInfo = await run('getApiInfo'); } catch (e) { gasInfo = {}; } }
+  const link = scanLink();
+  const body = 'Google <b>không cho phép</b> mở camera trực tiếp trong ứng dụng Apps Script (đây là chính sách bảo mật của Google, không phải do quyền trên điện thoại).' +
+    '<div style="margin-top:10px"><b>Cách 1 – quét liên tục (nhanh):</b> dùng trang quét riêng.</div>' +
+    (link ? `<a class="btn" style="display:block;text-align:center;text-decoration:none;margin-top:6px" target="_blank" href="${esc(link)}">Mở trang quét camera</a>`
+          : '<div class="mu">Chưa cấu hình – xem mục “Link quét bằng camera” trong tab Dữ liệu.</div>') +
+    '<div style="margin-top:10px"><b>Cách 2 – chụp từng mã:</b> mở camera của máy, chụp barcode, app tự đọc và cộng.</div>' +
+    '<label class="btn sec" for="photoIn" style="display:block;text-align:center;margin-top:6px" onclick="$(\'perm\').classList.remove(\'on\')">📸 Chụp mã</label>';
+  return permDialog('Camera bị chặn trong Apps Script', body, null);
+}
+function camError(e) {
+  const n = e && e.name;
+  if (IN_GAS && (n === 'NotAllowedError' || n === 'SecurityError')) return gasCamDialog();
+  if (n === 'NotAllowedError' || n === 'PermissionDeniedError' || n === 'SecurityError') {
+    LS.set('camOk', false);
+    return camPermState().then(st => {
+      // trang đã được cho phép mà vẫn bị từ chối → do hệ thống (Windows/macOS/iOS) chặn
+      const kind = st === 'granted' ? 'system' : 'site';
+      return permDialog('Chưa có quyền camera', guideHtml(kind) +
+        '<div class="mu" style="margin-top:8px">Mẹo: mở link bằng Chrome/Safari, không mở trong Zalo/Facebook.</div>', 'Thử lại')
+        .then(ok => ok && camStart(true));
+    });
+  }
+  if (n === 'NotFoundError' || n === 'OverconstrainedError' || n === 'DevicesNotFoundError')
+    return permDialog('Không tìm thấy camera', 'Thiết bị không có camera hoặc camera chưa được kết nối.', null);
+  if (n === 'NotReadableError' || n === 'TrackStartError' || n === 'AbortError')
+    return permDialog('Camera đang bận', 'Camera đang được ứng dụng khác sử dụng (Zoom, Zalo, máy ảnh…). Hãy đóng ứng dụng đó rồi thử lại.', 'Thử lại').then(ok => ok && camStart(true));
+  return permDialog('Không mở được camera', esc((e && e.message) || String(e)), 'Thử lại').then(ok => ok && camStart(true));
+}
+
+async function camStart(skipAsk) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume && actx.resume();
+  } catch (e) {}
+  if (!window.isSecureContext) return permDialog('Kết nối không an toàn', 'Camera chỉ hoạt động trên trang <b>https</b>. Hãy mở đúng link ứng dụng web (…/exec).', null);
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
+    return permDialog('Trình duyệt không hỗ trợ camera', 'Hãy mở link bằng <b>Chrome</b> (Android/máy tính) hoặc <b>Safari</b> (iPhone), không mở trong Zalo/Facebook.', null);
+
+  if (IN_GAS) {
+    let allowed = true;
+    try { const fp = document.permissionsPolicy || document.featurePolicy; if (fp && fp.allowsFeature) allowed = fp.allowsFeature('camera'); } catch (e) {}
+    if (!allowed) return gasCamDialog();
+  }
+  if (IN_GAS) skipAsk = true;
+  const st = await camPermState();
+  if (st === 'denied') { LS.set('camOk', false); return camError({ name: 'NotAllowedError' }); }
+  if (st !== 'granted' && !skipAsk && !LS.get('camOk', false)) {
+    const ok = await permDialog('Cho phép truy cập camera',
+      'Ứng dụng cần dùng <b>camera sau</b> để quét barcode sản phẩm. Hình ảnh chỉ xử lý trên máy, <b>không lưu và không gửi</b> đi đâu.' +
+      '<div style="margin-top:8px">Bấm <b>Cho phép</b>, sau đó chọn <b>Cho phép / Allow</b> ở hộp thoại của hệ thống hiện ra.</div>', 'Cho phép');
+    if (!ok) return;
+  }
+  $('btnCam').textContent = 'Đang mở camera…'; $('btnCam').disabled = true;
+  try {
+    CAM.stream = await navigator.mediaDevices.getUserMedia(CAM_OPTS);
+    LS.set('camOk', true);
+  } catch (e) {
+    $('btnCam').textContent = '📷 Bật camera'; $('btnCam').disabled = false;
+    return camError(e);
+  }
+  $('btnCam').disabled = false;
+  const v = $('video'); v.srcObject = CAM.stream; await v.play().catch(() => {});
+  CAM.track = CAM.stream.getVideoTracks()[0];
+  try { await CAM.track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) {}
+  try { const c = CAM.track.getCapabilities && CAM.track.getCapabilities(); $('btnTorch').style.display = c && c.torch ? '' : 'none'; } catch (e) {}
+  CAM.on = true; CAM.seen = {};
+  $('camBox').classList.add('on'); $('btnCam').textContent = '■ Tắt camera';
+
+  let native = false;
+  if ('BarcodeDetector' in window) {
+    try {
+      const sup = await BarcodeDetector.getSupportedFormats();
+      const f = FORMATS.filter(x => sup.includes(x));
+      if (f.length) { CAM.det = new BarcodeDetector({ formats: f }); native = true; }
+    } catch (e) {}
+  }
+  if (native) { $('engine').textContent = 'Native'; nativeLoop(); }
+  else {
+    $('engine').textContent = 'ZXing';
+    try {
+      if (!window.ZXing) await loadScript('https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js');
+      const hints = new Map();
+      const F = ZXing.BarcodeFormat;
+      hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128, F.CODE_39, F.CODE_93, F.ITF, F.CODABAR, F.QR_CODE]);
+      CAM.zx = new ZXing.BrowserMultiFormatReader(hints, 60);
+      CAM.zx.decodeFromVideoElementContinuously(v, (res) => { if (res && CAM.on) hit(res.getText(), performance.now()); });
+    } catch (e) { toast('Không tải được bộ đọc mã: ' + e.message, 4000); }
+  }
+}
+async function nativeLoop() {
+  const v = $('video');
+  while (CAM.on) {
+    if (v.readyState >= 2 && !S.pickOpen) {
+      try {
+        const r = await CAM.det.detect(v);
+        const t = performance.now();
+        for (const b of r) hit(b.rawValue, t);
+      } catch (e) {}
+    }
+    await new Promise(r => requestAnimationFrame(r));
+  }
+}
+function camStop() {
+  CAM.on = false;
+  try { CAM.zx && CAM.zx.reset(); } catch (e) {}
+  CAM.zx = null;
+  if (CAM.stream) CAM.stream.getTracks().forEach(t => t.stop());
+  CAM.stream = null; $('video').srcObject = null;
+  $('camBox').classList.remove('on'); $('btnCam').textContent = '📷 Bật camera';
+}
+$('btnCam').onclick = () => CAM.on ? camStop() : camStart(false);
+$('btnCamOff').onclick = camStop;
+$('btnTorch').onclick = async () => {
+  CAM.torch = !CAM.torch;
+  try { await CAM.track.applyConstraints({ advanced: [{ torch: CAM.torch }] }); } catch (e) {}
+};
+
+/* ----- nhập tay / máy bắn mã ----- */
+function manual() { const c = $('codeIn').value.trim(); if (c) onCode(c, 'tay'); $('codeIn').value = ''; $('codeIn').focus(); }
+$('codeIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); manual(); } });
+$('btnAdd').onclick = manual;
+
+/* ======================================================================
+   HIỂN THỊ
+   ====================================================================== */
+function info(ma) {
+  const p = S.invMap[ma];
+  const k = S.cnt[ma], done = k !== undefined;
+  const ton = p ? p.ton : 0, kiem = k || 0;
+  return { p, ma, ten: p ? p.ten : (S.names[ma] || ma), ton, kiem, done, lech: kiem - ton, gia: p ? p.gia : 0, nganh: p ? p.nganh : '(Ngoài tồn kho)' };
+}
+function showLast(ma, code, note, kind) {
+  const el = $('last');
+  el.className = 'card ' + (kind || '');
+  if (!ma) { el.innerHTML = `<div class="nm">${esc(code)}</div><div class="mu">${esc(note)}</div>`; return; }
+  const x = info(ma);
+  el.dataset.ma = ma;
+  el.innerHTML = `<div class="nm">${esc(x.ten)}</div>
+    <div class="mu">${esc(ma)}${code && code !== ma ? ' · BC ' + esc(code) : ''} · ${esc(x.nganh)}${x.p ? ' · ' + esc(x.p.dvt) : ''}</div>
+    ${note ? `<div><span class="tag ${kind}">${esc(note)}</span></div>` : ''}
+    <div class="nums"><div>Tồn<b>${fmt(x.ton)}</b></div><div>Kiểm<b>${fmt(x.kiem)}</b></div><div>Lệch<b class="${cls(x.lech)}">${sgn(x.lech)}</b></div></div>
+    <div class="flex" style="margin-top:8px">
+      <button class="btn sec sm" onclick="adj('${esc(ma)}',-1)">−1</button><button class="btn sec sm" onclick="adj('${esc(ma)}',1)">+1</button>
+      <input type="number" class="grow" id="lastSet" placeholder="Đặt SL kiểm" style="padding:7px">
+      <button class="btn sm" onclick="setQ('${esc(ma)}',$('lastSet').value)">Đặt</button></div>`;
+}
+function refreshLast() { const m = $('last').dataset.ma; if (m && $('last').querySelector('.nums')) { const x = info(m); const b = $('last').querySelectorAll('.nums b'); b[1].textContent = fmt(x.kiem); b[2].textContent = sgn(x.lech); b[2].className = cls(x.lech); } }
+function adj(ma, d) { op({ t: 'add', ma, q: d, ten: S.invMap[ma] ? '' : S.names[ma] || '', bc: '' }); renderAll(true); }
+function setQ(ma, v) {
+  if (v === '' || isNaN(+v)) return toast('Nhập số lượng');
+  op({ t: 'set', ma, q: +v, ten: S.invMap[ma] ? '' : S.names[ma] || '', bc: '' }); toast('Đã đặt SL kiểm = ' + v); renderAll(true);
+}
+function undo(i) {
+  const r = S.recent[i]; if (!r) return;
+  op({ t: 'add', ma: r.ma, q: -r.q, ten: '', bc: r.code || '' });
+  S.recent.splice(i, 1); LS.set('recent', S.recent); toast('Đã hoàn tác'); renderAll(true);
+}
+
+function inScope(x) { return !S.nganh || x.nganh === S.nganh; }
+function renderProgress() {
+  let sku = 0, done = 0, ton = 0, kiem = 0;
+  S.inv.forEach(p => { if (S.nganh && p.nganh !== S.nganh) return; sku++; ton += p.ton; const k = S.cnt[p.ma]; if (k !== undefined) { done++; kiem += k; } });
+  $('progTxt').textContent = `Đã kiểm ${done}/${sku} SKU`;
+  $('progSub').textContent = `SL kiểm ${fmt(kiem)} / tồn ${fmt(ton)}` + (S.nganh ? ' · ' + S.nganh : ' · tất cả ngành');
+  $('progBar').style.width = (sku ? done / sku * 100 : 0) + '%';
+}
+function renderRecent() {
+  $('recentCnt').textContent = S.recent.length ? S.recent.length + ' lần gần nhất' : '';
+  $('recent').innerHTML = S.recent.slice(0, 15).map((r, i) => {
+    const x = info(r.ma);
+    return `<div class="it"><div class="top"><div class="nm">${esc(x.ten)}<div class="mu">${esc(r.ma)} · ${new Date(r.t).toLocaleTimeString('vi-VN')}</div></div>
+      <div class="q"><b>+${r.q}</b><div class="mu">Kiểm ${fmt(x.kiem)}/${fmt(x.ton)}</div></div>
+      <button class="btn sec sm" onclick="undo(${i})">↶</button></div></div>`;
+  }).join('') || '<div class="mu">–</div>';
+}
+
+/* ----- Tìm kiếm ----- */
+let rTimer;
+function allItems() {
+  const out = S.inv.map(p => info(p.ma));
+  Object.keys(S.cnt).forEach(m => { if (!S.invMap[m]) out.push(info(m)); });
+  return out;
+}
+function status(x) {
+  if (!x.p) return 'ngoai';
+  if (!x.done) return 'chua';
+  return x.lech < 0 ? 'thieu' : x.lech > 0 ? 'du' : 'khop';
+}
+function renderSearch() {
+  const q = norm($('q').value.trim());
+  const toks = q.split(/\s+/).filter(Boolean);
+  const bcHit = q && resolve($('q').value.trim());
+  let list = allItems().filter(x => {
+    if (S.st === 'lech') { if (!(x.done || !x.p) || x.lech === 0) return false; }
+    else if (S.st && status(x) !== S.st) return false;
+    if (S.st !== 'ngoai' && x.p && !inScope(x)) return false;
+    if (!toks.length) return true;
+    if (bcHit && bcHit.includes(x.ma)) return true;
+    const s = x.p ? x.p.s : norm(x.ten + ' ' + x.ma);
+    return toks.every(t => s.includes(t));
+  });
+  if (S.st === 'thieu' || S.st === 'lech') list.sort((a, b) => a.lech * (a.gia || 1) - b.lech * (b.gia || 1));
+  $('qInfo').textContent = `${list.length} sản phẩm` + (list.length > 150 ? ' (hiển thị 150 đầu tiên – gõ thêm để lọc)' : '');
+  $('results').innerHTML = list.slice(0, 150).map(x => {
+    const st = status(x);
+    const tag = { chua: '<span class="tag">Chưa kiểm</span>', thieu: '<span class="tag bad">Thiếu</span>', du: '<span class="tag pos">Dư</span>', khop: '<span class="tag ok">Khớp</span>', ngoai: '<span class="tag warn">Ngoài tồn</span>' }[st];
+    const bcs = (S.prodBc[x.ma] || []).filter(b => b !== x.ma).slice(0, 2).join(', ');
+    return `<div class="it" data-ma="${esc(x.ma)}"><div class="top" onclick="this.parentNode.classList.toggle('open')">
+      <div class="nm">${esc(x.ten)}<div class="mu">${esc(x.ma)}${bcs ? ' · ' + esc(bcs) : ''}</div><div>${tag}</div></div>
+      <div class="q">Tồn <b>${fmt(x.ton)}</b><br>Kiểm <b>${x.done ? fmt(x.kiem) : '–'}</b><br><b class="${cls(x.lech)}">${x.done || !x.p ? sgn(x.lech) : ''}</b></div></div>
+      <div class="ed flex"><button class="btn sec sm" onclick="adj('${esc(x.ma)}',-1)">−1</button><button class="btn sec sm" onclick="adj('${esc(x.ma)}',1)">+1</button>
+      <input type="number" class="grow" placeholder="SL kiểm" style="padding:7px"><button class="btn sm" onclick="setQ('${esc(x.ma)}',this.previousElementSibling.value)">Đặt</button></div></div>`;
+  }).join('') || '<div class="mu">Không có sản phẩm.</div>';
+}
+$('q').addEventListener('input', () => { clearTimeout(rTimer); rTimer = setTimeout(renderSearch, 150); });
+$('stChips').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  S.st = b.dataset.st; [...$('stChips').children].forEach(c => c.classList.toggle('on', c === b)); renderSearch();
+};
+
+/* ----- Báo cáo ----- */
+function calcReport() {
+  const unc = $('cntUnchecked').checked;
+  const g = {}, rows = [];
+  const tot = { n: '', sku: 0, done: 0, ton: 0, kiem: 0, slT: 0, slD: 0, gtT: 0, gtD: 0, skT: 0, skD: 0, skK: 0 };
+  allItems().forEach(x => {
+    const counted = x.done || !x.p;
+    if (!counted && !unc) { add(x, 0, 0); return; }
+    add(x, 1, 1);
+  });
+  function add(x, useLech, _) {
+    const k = g[x.nganh] = g[x.nganh] || { n: x.nganh, sku: 0, done: 0, ton: 0, kiem: 0, slT: 0, slD: 0, gtT: 0, gtD: 0, skT: 0, skD: 0, skK: 0 };
+    [k, tot].forEach(a => {
+      if (x.p) a.sku++;
+      if (x.done) a.done++;
+      a.ton += x.ton; a.kiem += x.kiem;
+      if (!useLech) return;
+      if (x.lech < 0) { a.slT += x.lech; a.gtT += x.lech * x.gia; a.skT++; }
+      else if (x.lech > 0) { a.slD += x.lech; a.gtD += x.lech * x.gia; a.skD++; }
+      else if (x.done) a.skK++;
+    });
+    if (useLech && x.lech !== 0) rows.push(x);
+  }
+  const groups = Object.values(g).sort((a, b) => a.gtT - b.gtT);
+  return { groups, tot, rows };
+}
+function renderReport() {
+  const R = calcReport();
+  const T = S.nganh ? (R.groups.find(x => x.n === S.nganh) || R.tot) : R.tot;
+  $('kpis').innerHTML = `
+    <div>SKU đã kiểm<b>${T.done}/${T.sku}</b></div><div>SKU khớp<b class="zero">${T.skK}</b></div><div>SKU thiếu / dư<b><span class="neg">${T.skT}</span> / <span class="pos">${T.skD}</span></b></div>
+    <div>SL thiếu<b class="neg">${fmt(T.slT)}</b></div><div>SL dư<b class="pos">+${fmt(T.slD)}</b></div><div>SL kiểm/tồn<b>${fmt(T.kiem)}/${fmt(T.ton)}</b></div>
+    <div>GT thiếu<b class="neg">${money(T.gtT)}</b></div><div>GT dư<b class="pos">${money(T.gtD)}</b></div><div>Chênh GT<b class="${cls(T.gtT + T.gtD)}">${money(T.gtT + T.gtD)}</b></div>`;
+  $('tblNganh').innerHTML = `<tr><th>Ngành hàng</th><th>Đã kiểm</th><th>SL thiếu</th><th>SL dư</th><th>GT thiếu</th><th>GT dư</th><th>Chênh GT</th></tr>` +
+    R.groups.map(a => `<tr class="click" onclick="drill('${esc(a.n)}')" ${a.n === S.nganh ? 'style="background:#eef3fd"' : ''}><td>${esc(a.n)}</td><td>${a.done}/${a.sku}</td>
+      <td class="neg">${fmt(a.slT)}</td><td class="pos">${fmt(a.slD)}</td><td class="neg">${money(a.gtT)}</td><td class="pos">${money(a.gtD)}</td><td class="${cls(a.gtT + a.gtD)}">${money(a.gtT + a.gtD)}</td></tr>`).join('') +
+    `<tr class="tot"><td>TỔNG</td><td>${R.tot.done}/${R.tot.sku}</td><td class="neg">${fmt(R.tot.slT)}</td><td class="pos">${fmt(R.tot.slD)}</td><td class="neg">${money(R.tot.gtT)}</td><td class="pos">${money(R.tot.gtD)}</td><td>${money(R.tot.gtT + R.tot.gtD)}</td></tr>`;
+  const by = $('sortThieu').value;
+  const th = R.rows.filter(x => x.lech < 0 && inScope(x)).sort((a, b) => by === 'sl' ? a.lech - b.lech : a.lech * a.gia - b.lech * b.gia);
+  $('thieuList').innerHTML = th.slice(0, 100).map(x => `<div class="it"><div class="top"><div class="nm">${esc(x.ten)}<div class="mu">${esc(x.ma)} · ${esc(x.nganh)}${x.done ? '' : ' · <b>chưa kiểm</b>'}</div></div>
+    <div class="q">Tồn ${fmt(x.ton)} · Kiểm ${fmt(x.kiem)}<br><b class="neg">${fmt(x.lech)}</b> · <span class="neg">${money(x.lech * x.gia)}đ</span></div></div></div>`).join('')
+    + (th.length > 100 ? `<div class="mu">… và ${th.length - 100} SP khác (xem đủ khi xuất Excel)</div>` : '') || '<div class="mu">Không có sản phẩm thiếu.</div>';
+  return R;
+}
+function drill(n) {
+  S.nganh = n; LS.set('nganh', n); $('nganh').value = n;
+  S.st = 'lech'; [...$('stChips').children].forEach(c => c.classList.toggle('on', c.dataset.st === 'lech'));
+  go('t-tim');
+}
+$('cntUnchecked').onchange = renderReport; $('sortThieu').onchange = renderReport;
+
+function reportTables() {
+  const R = calcReport();
+  const sum = [['Ngành hàng', 'SKU', 'SKU đã kiểm', 'SL tồn', 'SL kiểm', 'SL thiếu', 'SL dư', 'SKU thiếu', 'SKU dư', 'GT thiếu', 'GT dư', 'Chênh lệch GT']]
+    .concat(R.groups.concat([Object.assign({}, R.tot, { n: 'TỔNG' })]).map(a => [a.n, a.sku, a.done, a.ton, a.kiem, a.slT, a.slD, a.skT, a.skD, Math.round(a.gtT), Math.round(a.gtD), Math.round(a.gtT + a.gtD)]));
+  const det = [['Mã SP', 'Tên SP', 'Ngành hàng', 'Nhóm hàng', 'ĐVT', 'SL tồn', 'SL kiểm', 'Chênh lệch', 'Giá vốn', 'GT chênh lệch', 'Tình trạng', 'Barcode']]
+    .concat(R.rows.sort((a, b) => a.nganh.localeCompare(b.nganh) || a.lech * a.gia - b.lech * b.gia).map(x => [x.ma, x.ten, x.nganh, x.p ? x.p.nhom : '', x.p ? x.p.dvt : '', x.ton, x.kiem, x.lech, x.gia, Math.round(x.lech * x.gia),
+      !x.p ? 'Ngoài tồn kho' : !x.done ? 'Chưa kiểm' : x.lech < 0 ? 'Thiếu' : 'Dư', (S.prodBc[x.ma] || []).join(', ')]));
+  return { sum, det };
+}
+$('btnXlsx').onclick = async () => {
+  try {
+    await loadXLSX();
+    const { sum, det } = reportTables();
+    const all = [['Mã SP', 'Tên SP', 'Ngành hàng', 'SL tồn', 'SL kiểm', 'Chênh lệch', 'Đã kiểm']].concat(allItems().map(x => [x.ma, x.ten, x.nganh, x.ton, x.kiem, x.lech, x.done ? 'x' : '']));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sum), 'TongHop');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(det), 'ChenhLech');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(all), 'TatCa');
+    XLSX.writeFile(wb, 'ChenhLech_KiemKho_' + new Date().toISOString().slice(0, 10) + '.xlsx');
+  } catch (e) { toast('Lỗi xuất: ' + e.message, 4000); }
+};
+$('btnSheetRpt').onclick = async () => {
+  await flush();
+  const { sum, det } = reportTables();
+  toast('Đang ghi báo cáo…', 10000);
+  try { const url = await run('writeReport', sum, det); $('toast').innerHTML = `Đã ghi sheet BaoCao · <a style="color:#8ab4f8" href="${esc(url)}" target="_blank">Mở</a>`; }
+  catch (e) { toast('Lỗi: ' + e.message, 4000); }
+};
+
+/* ----- render chung ----- */
+let rq;
+function renderAll(light) {
+  cancelAnimationFrame(rq);
+  rq = requestAnimationFrame(() => {
+    renderProgress(); renderRecent(); refreshLast();
+    const t = document.querySelector('.tab.on').id;
+    if (t === 't-tim') renderSearch();
+    if (t === 't-bc') renderReport();
+  });
+}
+function renderInfo() {
+  const m = S.meta;
+  $('info').innerHTML = `File tồn: <b>${esc(m.title || 'chưa nhập')}</b><br>Nhập lúc: ${esc(m.importedAt || '–')} · ${S.inv.length} SKU<br>
+    Danh mục barcode: ${(m.barcodeRows || 0).toLocaleString('vi-VN')} dòng (nhập ${esc(m.barcodeAt || '–')}) · ${Object.keys(S.bc).length.toLocaleString('vi-VN')} mã dùng cho tồn kho hiện tại<br>
+    ${m.sheetUrl ? `<a href="${esc(m.sheetUrl)}" target="_blank">Mở Google Sheet dữ liệu</a>` : ''}`;
+  renderUnknown();
+}
+function go(t) {
+  document.querySelectorAll('.tab').forEach(s => s.classList.toggle('on', s.id === t));
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  if (t !== 't-kiem' && CAM.on) camStop();
+  renderAll(); window.scrollTo(0, 0);
+}
+document.querySelector('nav').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.t); };
+$('nganh').onchange = e => { S.nganh = e.target.value; LS.set('nganh', S.nganh); renderAll(); };
+
+/* ======================================================================
+   NHẬP FILE EXCEL
+   ====================================================================== */
+const cellStr = v => typeof v === 'number' ? (Number.isInteger(v) ? v.toFixed(0) : String(v)) : String(v == null ? '' : v).trim();
+async function readSheet(file) {
+  await loadXLSX();
+  const buf = await file.arrayBuffer();
+  const wb = XLSX.read(buf, { type: 'array', dense: true });
+  return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '' });
+}
+function findHeader(rows, must) {
+  for (let i = 0; i < Math.min(rows.length, 30); i++) {
+    const h = rows[i].map(c => norm(c).trim());
+    if (must.every(m => h.some(x => x === m || x.startsWith(m)))) return { i, h };
+  }
+  return null;
+}
+function col(h, ...names) {
+  for (const n of names) { const i = h.findIndex(x => x === n); if (i >= 0) return i; }
+  for (const n of names) { const i = h.findIndex(x => x.startsWith(n)); if (i >= 0) return i; }
+  return -1;
+}
+function bar(id, p) { const b = $(id); b.style.display = 'block'; b.firstChild.style.width = Math.round(p * 100) + '%'; }
+
+$('btnTon').onclick = async () => {
+  const f = $('fTon').files[0]; if (!f) return toast('Chọn file tồn kho');
+  const btn = $('btnTon'); btn.disabled = true; $('msgTon').textContent = 'Đang đọc file…'; bar('barTon', .2);
+  try {
+    const rows = await readSheet(f);
+    const H = findHeader(rows, ['ma sp', 'sl ton']);
+    if (!H) throw new Error('Không thấy dòng tiêu đề có cột "Mã SP" và "SL tồn"');
+    const h = H.h;
+    const c = { ng: col(h, 'nganh hang'), nh: col(h, 'nhom hang'), ma: col(h, 'ma sp'), ten: col(h, 'ten sp'), tt: col(h, 'trang thai sp', 'trang thai'), ton: col(h, 'sl ton'), dvt: col(h, 'dvt', 'don vi tinh'), gia: col(h, 'gia von/dv (d)', 'gia von') };
+    let title = '';
+    for (let i = 0; i < H.i; i++) { const t = rows[i].find(x => String(x).trim()); if (t) { title = String(t).trim(); break; } }
+    const g = (r, k) => c[k] >= 0 ? r[c[k]] : '';
+    const data = rows.slice(H.i + 1).filter(r => cellStr(g(r, 'ma'))).map(r =>
+      [cellStr(g(r, 'ng')), cellStr(g(r, 'nh')), cellStr(g(r, 'ma')), cellStr(g(r, 'ten')), cellStr(g(r, 'tt')), +g(r, 'ton') || 0, cellStr(g(r, 'dvt')), +g(r, 'gia') || 0]);
+    if (!data.length) throw new Error('File không có dòng dữ liệu');
+    $('msgTon').textContent = `Đang gửi ${data.length} dòng…`; bar('barTon', .6);
+    await flush();
+    const reset = $('resetCounts').checked;
+    if (reset && !confirm('Lưu trữ và xóa toàn bộ số kiểm hiện tại để bắt đầu phiên mới?')) throw new Error('Đã hủy');
+    const d = await run('importTonKho', { title: title || f.name, rows: data, resetCounts: reset });
+    if (reset) { S.recent = []; LS.set('recent', []); S.pending = []; LS.set('pending', []); }
+    applyInit(d); bar('barTon', 1);
+    $('msgTon').textContent = `✓ Đã nhập ${d.inv.length} SKU (${data.length} dòng) · ${d.map.length} barcode khớp`;
+  } catch (e) { $('msgTon').textContent = '✗ ' + e.message; }
+  btn.disabled = false;
+};
+
+$('btnBc').onclick = async () => {
+  const f = $('fBc').files[0]; if (!f) return toast('Chọn file barcode');
+  const mode = document.querySelector('input[name=bcMode]:checked').value;
+  const btn = $('btnBc'); btn.disabled = true; $('msgBc').textContent = 'Đang đọc file (file lớn có thể mất 10–30 giây)…'; bar('barBc', .05);
+  try {
+    const rows = await readSheet(f);
+    const H = findHeader(rows, ['barcode']);
+    if (!H) throw new Error('Không thấy cột "Barcode"');
+    const h = H.h;
+    const c = [col(h, 'barcode'), col(h, 'ma san pham', 'ma sp'), col(h, 'ten san pham', 'ten sp'), col(h, 'barcode mac dinh'), col(h, 'don vi tinh', 'dvt')];
+    if (c[1] < 0) throw new Error('Không thấy cột "Mã sản phẩm"');
+    const data = [];
+    for (let i = H.i + 1; i < rows.length; i++) {
+      const r = rows[i], b = cellStr(r[c[0]]), m = cellStr(r[c[1]]);
+      if (b && m) data.push([b, m, c[2] >= 0 ? cellStr(r[c[2]]) : '', c[3] >= 0 ? r[c[3]] : 1, c[4] >= 0 ? cellStr(r[c[4]]) : '']);
+    }
+    rows.length = 0;
+    if (!data.length) throw new Error('File không có dòng dữ liệu');
+    if (mode === 'replace' && data.length < 1000 && !confirm(`File chỉ có ${data.length} dòng. Thay TOÀN BỘ danh mục barcode bằng file này?`)) throw new Error('Đã hủy');
+    const N = 20000; let added = 0;
+    for (let i = 0; i < data.length; i += N) {
+      const last = i + N >= data.length;
+      $('msgBc').textContent = `Đang gửi ${Math.min(i + N, data.length).toLocaleString('vi-VN')}/${data.length.toLocaleString('vi-VN')} dòng…` + (last ? ' (đang dựng bảng tra)' : '');
+      const r = await run('importBarcodeChunk', data.slice(i, i + N), mode, i === 0, last);
+      added += r.added; bar('barBc', Math.min(1, (i + N) / data.length));
+      if (r.init) applyInit(r.init);
+    }
+    $('msgBc').textContent = `✓ Đã ${mode === 'replace' ? 'nhập' : 'bổ sung'} ${added.toLocaleString('vi-VN')} dòng barcode`;
+  } catch (e) { $('msgBc').textContent = '✗ ' + e.message; }
+  btn.disabled = false;
+};
+
+/* ======================================================================
+   KHAI BÁO BARCODE MỚI
+   ====================================================================== */
+let dPick = null;
+function gotoDecl(code) { go('t-dl'); $('dBc').value = code; $('dSp').focus(); $('decl').scrollIntoView({ behavior: 'smooth' }); }
+$('dSp').addEventListener('input', () => {
+  const q = norm($('dSp').value.trim()), toks = q.split(/\s+/).filter(Boolean);
+  const box = $('dSug');
+  if (!toks.length) { box.style.display = 'none'; return; }
+  const list = S.inv.filter(p => toks.every(t => p.s.includes(t))).slice(0, 40);
+  box.innerHTML = list.map(p => `<div onclick="dChoose('${esc(p.ma)}')"><b>${esc(p.ten)}</b><div class="mu">${esc(p.ma)} · ${esc(p.nganh)} · Tồn ${fmt(p.ton)}</div></div>`).join('')
+    || `<div class="mu">Không thấy trong tồn kho. Nếu đã biết mã SP, gõ đúng mã SP rồi bấm Lưu.</div>`;
+  box.style.display = 'block';
+  dPick = null; $('dSel').textContent = '';
+});
+function dChoose(ma) { dPick = ma; const p = S.invMap[ma]; $('dSel').innerHTML = `Đã chọn: <b>${esc(p.ten)}</b> (${esc(ma)})`; $('dSug').style.display = 'none'; $('dSp').value = p.ten; }
+$('btnDecl').onclick = async () => {
+  const b = $('dBc').value.trim(); if (!b) return toast('Nhập barcode');
+  const ma = dPick || $('dSp').value.trim(); if (!ma) return toast('Chọn sản phẩm');
+  const p = S.invMap[ma];
+  const btn = $('btnDecl'); btn.disabled = true;
+  try {
+    const r = await run('addBarcode', b, ma, p ? p.ten : '', p ? p.dvt : '');
+    addBc(b, ma);
+    S.unknown = S.unknown.filter(x => x !== b); LS.set('unknown', S.unknown);
+    toast(r.existed ? 'Barcode đã có sẵn cho SP này' : '✓ Đã lưu barcode ' + b);
+    $('dBc').value = ''; $('dSp').value = ''; $('dSel').textContent = ''; dPick = null; renderUnknown();
+  } catch (e) { toast('Lỗi: ' + e.message, 4000); }
+  btn.disabled = false;
+};
+function renderUnknown() {
+  $('unknownList').innerHTML = S.unknown.map(c => `<div class="it flex"><span class="grow" onclick="gotoDecl('${esc(c)}')">${esc(c)}</span>
+    <button class="btn sec sm" onclick="S.unknown=S.unknown.filter(x=>x!=='${esc(c)}');LS.set('unknown',S.unknown);renderUnknown()">✕</button></div>`).join('') || '<div class="mu">Không có.</div>';
+}
+
+/* ======================================================================
+   CÀI ĐẶT / PHIÊN
+   ====================================================================== */
+function bindSettings() {
+  $('gap').value = S.set.gap; $('gapV').textContent = S.set.gap;
+  $('snd').checked = S.set.snd; $('vib').checked = S.set.vib; $('who').value = S.set.who;
+  const save = () => { S.set.gap = +$('gap').value; S.set.snd = $('snd').checked; S.set.vib = $('vib').checked; S.set.who = $('who').value.trim(); $('gapV').textContent = S.set.gap; LS.set('set', S.set); };
+  ['gap', 'snd', 'vib', 'who'].forEach(id => $(id).addEventListener('input', save));
+}
+$('btnSync').onclick = async () => { await flush(); await poll(); toast('Đã đồng bộ'); };
+$('btnNew').onclick = async () => {
+  if (!confirm('Lưu trữ số kiểm hiện tại (sheet LuuTru_...) và bắt đầu phiên kiểm mới?')) return;
+  await flush();
+  try {
+    const r = await run('newSession');
+    S.pending = []; LS.set('pending', []); S.recent = []; LS.set('recent', []);
+    setServerCounts(r.counts); renderAll(); toast('Đã bắt đầu phiên mới');
+  } catch (e) { toast('Lỗi: ' + e.message, 4000); }
+};
+
+/* ======================================================================
+   KHỞI ĐỘNG
+   ====================================================================== */
+/* ======================================================================
+   CHỤP ẢNH MÃ (dùng được cả trong Apps Script)
+   ====================================================================== */
+$('photoIn').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  toast('Đang đọc mã…', 8000);
+  try {
+    let codes = [];
+    if ('BarcodeDetector' in window) {
+      try {
+        const sup = await BarcodeDetector.getSupportedFormats();
+        const det = new BarcodeDetector({ formats: FORMATS.filter(x => sup.includes(x)) });
+        const bmp = await createImageBitmap(f);
+        codes = (await det.detect(bmp)).map(b => b.rawValue);
+      } catch (er) {}
+    }
+    if (!codes.length) {
+      if (!window.ZXing) await loadScript('https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js');
+      const hints = new Map(); hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+      const url = URL.createObjectURL(f);
+      try { const r = await new ZXing.BrowserMultiFormatReader(hints).decodeFromImageUrl(url); codes = [r.getText()]; } catch (er) {}
+      URL.revokeObjectURL(url);
+    }
+    codes = [...new Set(codes)];
+    if (!codes.length) { feedback('bad'); return toast('Không đọc được mã – chụp gần, rõ nét, đủ sáng và thử lại', 3500); }
+    $('toast').style.display = 'none';
+    codes.forEach(c => onCode(c, 'anh'));
+  } catch (er) { toast('Lỗi đọc ảnh: ' + er.message, 4000); }
+});
+
+/* ======================================================================
+   CẤU HÌNH KẾT NỐI
+   ====================================================================== */
+function scanLink() {
+  if (!gasInfo || !gasInfo.scannerUrl || !gasInfo.apiUrl) return '';
+  const h = gasInfo.scannerUrl;
+  return h + (h.includes('?') ? '&' : '?') + 'api=' + encodeURIComponent(gasInfo.apiUrl) + '&key=' + encodeURIComponent(gasInfo.key);
+}
+function renderCfg() {
+  if (!IN_GAS) return;
+  $('scanHost').value = gasInfo.scannerUrl || '';
+  const l = scanLink();
+  $('scanLink').value = l || '(nhập địa chỉ trang quét rồi bấm Lưu)';
+  $('scanOpen').href = l || '#'; $('scanOpen').style.opacity = l ? 1 : .4;
+  $('apiUrlTxt').textContent = gasInfo.apiUrl || '(chưa triển khai)'; $('apiKeyTxt').textContent = gasInfo.key || '';
+}
+if (IN_GAS) {
+  $('cfgGas').style.display = '';
+  run('getApiInfo').then(i => { gasInfo = i; renderCfg(); }).catch(() => {});
+  $('btnScanHost').onclick = async () => {
+    let u = $('scanHost').value.trim();
+    if (u && !/^https:\/\//i.test(u)) return toast('Địa chỉ phải bắt đầu bằng https://');
+    gasInfo = await run('setScannerUrl', u); renderCfg(); toast('Đã lưu');
+  };
+  $('btnCopyLink').onclick = () => {
+    const i = $('scanLink'); i.select();
+    try { document.execCommand('copy'); toast('Đã sao chép link'); } catch (e) { toast('Hãy giữ vào ô link để sao chép'); }
+  };
+} else {
+  $('cfgHost').style.display = '';
+  $('apiIn').value = API.url; $('keyIn').value = API.key;
+  $('btnApi').onclick = () => {
+    API.url = $('apiIn').value.trim(); API.key = $('keyIn').value.trim();
+    LS.set('api', API.url); LS.set('key', API.key); location.reload();
+  };
+}
+
+bindSettings(); syncBadge();
+run('getInitData').then(d => {
+  applyInit(d); syncBadge();
+  if (!S.inv.length) { go('t-dl'); toast('Chưa có dữ liệu – hãy nhập file tồn kho và file barcode.', 5000); }
+}).catch(e => {
+  $('syncDot').textContent = 'Lỗi tải'; toast('Không tải được dữ liệu: ' + e.message, 6000);
+  if (!IN_GAS) go('t-dl');
+});
+</script>
+</body>
+</html>
